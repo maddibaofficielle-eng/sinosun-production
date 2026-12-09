@@ -38,6 +38,14 @@ function soriyaRappelLdv(e) {
   soriyaRappelLdvLater_();
 }
 
+/** Rappel lancé à la demande (lien de passage …&rappel=1) : comme un lancement manuel, même déjà fait aujourd'hui. */
+function soriyaRappelLdvManuel() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'soriyaRappelLdvManuel') ScriptApp.deleteTrigger(t);
+  });
+  soriyaRappelLdv();
+}
+
 /**
  * Jour de rappel ? Ses propres jours (vendredi compris : les chauffeurs travaillent le vendredi), indépendants de
  * l'arrêt de Soriya le vendredi 0 h. Dates de DEROGATIONS et lancement manuel : toujours.

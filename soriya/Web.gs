@@ -10,7 +10,7 @@ function doGet(e) {
   // Espace chauffeur : lien personnel …/exec?d=<jeton> (voir Chauffeurs.gs).
   if (e && e.parameter && e.parameter.d) return soriyaDriverPage_(e.parameter.d);
   // Lancement d'un passage à la demande (…/exec?run=<code>) : seule l'empreinte SHA-256 du code figure ici.
-  if (e && e.parameter && e.parameter.run) return soriyaRunOnDemand_(e.parameter.run);
+  if (e && e.parameter && e.parameter.run) return soriyaRunOnDemand_(e.parameter.run, e.parameter.rappel === '1');
   const key = PropertiesService.getScriptProperties().getProperty('SORIYA_WEB_KEY');
   if (!key || !e || !e.parameter || e.parameter.k !== key) {
     return HtmlService.createHtmlOutput(
@@ -433,7 +433,7 @@ function doPost(e) {
 const SORIYA_RUN_CODE_SHA256 = '155a05ba383b9699ae646610d7333f735483e9cc31e7c45ee368b29e8aefe7b2';
 
 /** Programme un passage complet (mails, relevés, factures, puis WhatsApp) ; un seul à la fois. */
-function soriyaRunOnDemand_(code) {
+function soriyaRunOnDemand_(code, rappel) {
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(code), Utilities.Charset.UTF_8)
     .map(function (b) { return ('0' + (b & 255).toString(16)).slice(-2); }).join('');
   let msg = 'Code invalide.';
@@ -442,11 +442,13 @@ function soriyaRunOnDemand_(code) {
     // reste listé tant qu'on ne le supprime pas : on remplace donc toujours les suites existantes.
     const props = PropertiesService.getScriptProperties(), now = Date.now();
     if (now - Number(props.getProperty('SORIYA_ON_DEMAND_AT') || 0) < 3 * 60000) return ContentService.createTextOutput('Un passage vient d\'être programmé : patientez quelques minutes.');
-    const suites = ['soriyaRunSuite', 'soriyaWhatsAppRunSuite'];
+    // …&rappel=1 : rappel des lettres de voiture manquantes (lecture WhatsApp d'abord, comme à 19 h 30).
+    const suites = rappel ? ['soriyaRappelLdvManuel'] : ['soriyaRunSuite', 'soriyaWhatsAppRunSuite'];
     ScriptApp.getProjectTriggers().forEach(function (t) { if (suites.indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
     suites.forEach(function (h, i) { ScriptApp.newTrigger(h).timeBased().after((1 + 5 * i) * 60000).create(); });
     props.setProperty('SORIYA_ON_DEMAND_AT', String(now));
-    msg = 'Passage Soriya programmé : mails dans une minute, WhatsApp dans six minutes.';
+    msg = rappel ? 'Rappel programmé : Soriya lit d\'abord les lettres reçues, puis envoie les rappels (10 à 15 minutes).'
+      : 'Passage Soriya programmé : mails dans une minute, WhatsApp dans six minutes.';
   }
   return ContentService.createTextOutput(msg);
 }
