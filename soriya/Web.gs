@@ -189,7 +189,7 @@ function soriyaWebDocs_(typeKey) {
     return x === null || x === undefined ? '' : String(x);
   };
   const ldv = typeKey === 'lettre_voiture';
-  return rows.slice(-1000).map(function (r) {
+  return rows.slice(-5000).map(function (r) { // tout l'historique (le journal des confirmations dépasse 1 000 lignes)
     const date = ldv
       ? (v(r, 'Date livraison') || v(r, 'Date prise en charge') || v(r, 'Date établissement'))
       : (v(r, 'Date chargement') || v(r, 'Date confirmation'));

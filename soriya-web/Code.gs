@@ -214,7 +214,7 @@ function soriyaWebDocs_(typeKey) {
     }
     return String(x);
   };
-  return all.slice(1).slice(-1000).map(function (r) {
+  return all.slice(1).slice(-5000).map(function (r) { // tout l'historique (le journal des confirmations dépasse 1 000 lignes)
     const date = ldv
       ? (v(r, 'Date livraison') || v(r, 'Date prise en charge') || v(r, 'Date établissement'))
       : (v(r, 'Date chargement') || v(r, 'Date confirmation'));
